@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artly Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Artly">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="claude:search" content="A picture studio for a Facebook art page. Upload a photo and turn it into a retro comic panel with halftone dots, ink lines and a thought bubble, a film-style still with a subtitle line, or a minimal black-and-white quote card, then save it as a square or portrait PNG. Teal and sunburst-yellow look with light and dark modes. Similar to a meme maker or comic filter app.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#12262c;--mute:#55686d;--line:#d6e2e1;--panel:#f2f7f6;--band:#0f4c5c;--bandInk:#fdfaf0;--sun:#f2c14e;--hot:#d94f2b;--hotInk:#ffffff;--chip:#e3eeec}
+:root[data-theme=dark]{color-scheme:dark;--bg:#09181c;--ink:#e6efee;--mute:#9db0b2;--line:#21393f;--panel:#10252a;--band:#0a3843;--bandInk:#fdfaf0;--sun:#f2c14e;--hot:#ef6c47;--hotInk:#1b0f0a;--chip:#173238}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#09181c;--ink:#e6efee;--mute:#9db0b2;--line:#21393f;--panel:#10252a;--band:#0a3843;--bandInk:#fdfaf0;--sun:#f2c14e;--hot:#ef6c47;--hotInk:#1b0f0a;--chip:#173238}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+header{background:var(--band) radial-gradient(rgba(242,193,78,.2) 1.3px,transparent 1.7px) 0 0/11px 11px;color:var(--bandInk)}
+.top{max-width:1240px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.top h1{font-size:clamp(34px,6vw,50px);font-weight:700}
+.top h1 b{color:var(--sun);font-weight:700}
+.top p{margin:8px 0 0;max-width:58ch;opacity:.9}
+.icon{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(253,250,240,.5);background:transparent;color:var(--bandInk);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon:hover{background:rgba(253,250,240,.12)}
+.icon svg{width:22px;height:22px}
+.tabs{max-width:1240px;margin:0 auto;padding:18px 16px 0;display:flex;gap:6px;overflow-x:auto}
+.tabs button{flex:none;display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 18px;border:0;border-radius:14px 14px 0 0;background:rgba(253,250,240,.1);color:var(--bandInk);cursor:pointer;font-weight:600}
+.tabs button svg{width:20px;height:20px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button[aria-selected=true] svg{color:var(--hot)}
+main{max-width:1240px;margin:0 auto;padding:22px 16px 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}.stage{position:sticky;top:12px;align-self:start}}
+.frame{position:relative;background:var(--panel);border-radius:18px;padding:12px;border:1px solid var(--line)}
+canvas#view{display:block;width:100%;height:auto;border-radius:8px;background:#222;touch-action:pan-y}
+.busy{position:absolute;top:22px;left:22px;background:rgba(0,0,0,.66);color:#fff;font-size:13px;padding:4px 10px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none}
+.busy.on{opacity:1}
+.drop{position:absolute;inset:12px;border-radius:8px;border:3px dashed var(--sun);background:rgba(15,76,92,.55);color:#fff;display:none;place-items:center;font-weight:600;font-size:20px}
+.frame.over .drop{display:grid}
+.hint{font-size:14px;color:var(--mute);margin:10px 4px 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--mute)}
+.btn.go{background:var(--hot);border-color:var(--hot);color:var(--hotInk)}
+.btn.go:hover{filter:brightness(1.07)}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:42px;padding:8px 14px;border:0;background:transparent;cursor:pointer;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.out{font-size:14px;color:var(--mute);margin:10px 2px 0;min-height:1.2em}
+.out.err{color:var(--hot)}
+.panel{display:grid;gap:18px;align-content:start}
+.panel[hidden]{display:none}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg)}
+.card h2{font-size:24px;margin-bottom:4px}
+.card h3{font-size:19px;margin-bottom:10px}
+.card p.sub{margin:0 0 14px;color:var(--mute);font-size:15px}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.look{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.look i{width:34px;height:34px;border-radius:8px;flex:none;background-size:7px 7px}
+.look span{display:block;font-weight:600;line-height:1.2}
+.look small{display:block;color:var(--mute);font-size:13px;line-height:1.25}
+.look[aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1.5px var(--hot)}
+label.f{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+label.f:first-child{margin-top:0}
+textarea,input[type=text],select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);font-size:16px}
+textarea{min-height:92px;resize:vertical;line-height:1.4}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.sl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0}
+.sl span{font-size:15px}
+.sl output{font-size:14px;color:var(--mute);text-align:right}
+input[type=range]{width:100%;accent-color:var(--hot);min-height:32px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 14px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--hot)}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#saveWrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+#saveWrap img{width:min(100%,540px);height:auto;border-radius:12px;display:block;-webkit-touch-callout:default;user-select:auto}
+footer{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:18px 16px 32px;color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>Artly <b>Studio</b></h1>
+      <p>Turn photos into retro comic panels and film stills with subtitles, or set a quiet black-and-white quote card.</p>
+    </div>
+    <button class="icon" id="theme" type="button" aria-label="Switch light or dark mode" title="Light or dark mode">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg>
+    </button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Studio mode">
+    <button role="tab" id="tab-comic" data-mode="comic" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v10H10l-5 4v-4H4z"/></svg>Comic photo</button>
+    <button role="tab" id="tab-cinema" data-mode="cinema" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/></svg>Cinema scene</button>
+    <button role="tab" id="tab-quote" data-mode="quote" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 17c2.5 0 4-1.8 4-4.3V7H4v5.5h2.6c0 1.3-.7 2.2-1.6 2.4zM14 17c2.5 0 4-1.8 4-4.3V7h-5v5.5h2.6c0 1.3-.7 2.2-1.6 2.4z"/></svg>Quote card</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage" aria-label="Preview">
+    <div class="frame" id="frame">
+      <canvas id="view" width="810" height="1013" aria-label="Preview of the picture"></canvas>
+      <div class="busy" id="busy">Working</div>
+      <div class="drop">Drop your photo</div>
+    </div>
+    <p class="hint" id="hint">Drag the words on the picture to move them.</p>
+    <div class="bar">
+      <label class="btn file">Choose photo<input type="file" id="photo" accept="image/*"></label>
+      <button class="btn" id="sample" type="button">Sample scene</button>
+      <div class="seg" id="sizeSeg" role="group" aria-label="Size">
+        <button type="button" data-v="square" aria-pressed="false">Square</button>
+        <button type="button" data-v="portrait" aria-pressed="true">Portrait 4:5</button>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="btn go" id="save" type="button">Save PNG</button>
+      <button class="btn" id="hold" type="button">Show picture to press and hold</button>
+    </div>
+    <p class="out" id="out">Sample scene. Choose your own photo to begin.</p>
+  </section>
+
+  <div>
+    <!-- Comic -->
+    <section class="panel" id="p-comic">
+      <div class="card">
+        <h2>Comic photo</h2>
+        <p class="sub">Your photo becomes a printed comic panel: flat colour, ink lines and halftone dots.</p>
+        <div class="looks" id="comicLooks"></div>
+      </div>
+      <div class="card">
+        <h3>Words</h3>
+        <label class="f" for="cCap">Bubble</label>
+        <select id="cCap">
+          <option value="thought">Thought bubble</option>
+          <option value="speech">Speech bubble</option>
+          <option value="box">Caption box</option>
+          <option value="subtitle">Subtitle line</option>
+          <option value="center">Big centre words</option>
+          <option value="none">No words</option>
+        </select>
+        <label class="f" for="cText">Text</label>
+        <textarea id="cText"></textarea>
+        <label class="f" for="cHi">Word or phrase to stress (optional)</label>
+        <input type="text" id="cHi" placeholder="e.g. calm">
+        <div class="sl"><span>Text size</span><input type="range" id="cSize" min="30" max="110"><output for="cSize"></output></div>
+        <div class="sl"><span>Bubble width</span><input type="range" id="cWidth" min="35" max="92"><output for="cWidth"></output></div>
+        <div class="sl"><span>Tail direction</span><input type="range" id="cTail" min="-100" max="100"><output for="cTail"></output></div>
+        <div class="two">
+          <label class="check"><input type="checkbox" id="cCaps"> Capital letters</label>
+          <label class="check"><input type="checkbox" id="cFrame"> Black panel border</label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Fine tune the look</h3>
+        <div class="sl"><span>Smoothing</span><input type="range" id="cSmooth" min="0" max="6"><output for="cSmooth"></output></div>
+        <div class="sl"><span>Ink lines</span><input type="range" id="cInk" min="0" max="100"><output for="cInk"></output></div>
+        <div class="sl"><span>Solid shadows</span><input type="range" id="cShadow" min="0" max="60"><output for="cShadow"></output></div>
+        <div class="sl"><span>Halftone dots</span><input type="range" id="cDots" min="0" max="100"><output for="cDots"></output></div>
+        <div class="sl"><span>Dot size</span><input type="range" id="cDotSize" min="5" max="18"><output for="cDotSize"></output></div>
+        <div class="sl"><span>Old paper</span><input type="range" id="cPaper" min="0" max="100"><output for="cPaper"></output></div>
+        <button class="btn" id="cReset" type="button">Reset to this look</button>
+        <p class="note">The effect is a filter on your photo, not a hand redraw. Faces and simple shapes with clear light work best.</p>
+      </div>
+    </section>
+
+    <!-- Cinema -->
+    <section class="panel" id="p-cinema" hidden>
+      <div class="card">
+        <h2>Cinema scene</h2>
+        <p class="sub">A film-style grade and a subtitle line on your own photo.</p>
+        <div class="looks" id="gradeLooks"></div>
+      </div>
+      <div class="card">
+        <h3>Subtitle</h3>
+        <label class="f" for="mText">Line</label>
+        <textarea id="mText"></textarea>
+        <div class="two">
+          <div><label class="f" for="mStyle">Style</label>
+            <select id="mStyle">
+              <option value="classic">Classic film</option>
+              <option value="bold">Bold outline</option>
+              <option value="yellow">Yellow subtitle</option>
+              <option value="italic">Soft italic</option>
+            </select></div>
+          <div><label class="f" for="mPos">Place</label>
+            <select id="mPos">
+              <option value="bottom">Bottom</option>
+              <option value="middle">Middle</option>
+              <option value="top">Top</option>
+            </select></div>
+        </div>
+        <div class="sl"><span>Text size</span><input type="range" id="mSize" min="28" max="90"><output for="mSize"></output></div>
+      </div>
+      <div class="card">
+        <h3>Film feel</h3>
+        <div class="sl"><span>Grade strength</span><input type="range" id="mStrength" min="0" max="100"><output for="mStrength"></output></div>
+        <div class="sl"><span>Grain</span><input type="range" id="mGrain" min="0" max="100"><output for="mGrain"></output></div>
+        <div class="sl"><span>Vignette</span><input type="range" id="mVig" min="0" max="100"><output for="mVig"></output></div>
+        <div class="sl"><span>Faded blacks</span><input type="range" id="mFade" min="0" max="100"><output for="mFade"></output></div>
+        <label class="f" for="mBars">Black bars</label>
+        <select id="mBars">
+          <option value="none">None</option>
+          <option value="thin">Thin bars</option>
+          <option value="wide">Wide screen 1.85</option>
+          <option value="scope">Scope 2.39</option>
+        </select>
+        <label class="check"><input type="checkbox" id="mInBar"> Put the subtitle in the bottom bar</label>
+        <p class="note">Use your own photos or free-licence photos, and your own lines. Movie stills and exact film dialogue belong to their studios.</p>
+      </div>
+    </section>
+
+    <!-- Quote -->
+    <section class="panel" id="p-quote" hidden>
+      <div class="card">
+        <h2>Quote card</h2>
+        <p class="sub">Black and white, plenty of air, one quiet accent.</p>
+        <label class="f">Background</label>
+        <div class="looks" id="qBgs"></div>
+        <label class="f">Layout</label>
+        <div class="seg" id="qLayout" role="group" aria-label="Layout">
+          <button type="button" data-v="centre" aria-pressed="true">Quiet centre</button>
+          <button type="button" data-v="left" aria-pressed="false">Left margin</button>
+          <button type="button" data-v="frame" aria-pressed="false">Fine frame</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Words</h3>
+        <label class="f" for="qText">Quote</label>
+        <textarea id="qText"></textarea>
+        <label class="f" for="qAuthor">Who said it (optional)</label>
+        <input type="text" id="qAuthor">
+        <label class="f" for="qHi">Phrase to stress (optional)</label>
+        <input type="text" id="qHi">
+        <div class="two">
+          <div><label class="f" for="qHiStyle">Stress style</label>
+            <select id="qHiStyle">
+              <option value="underline">Fine underline</option>
+              <option value="italic">Italic</option>
+              <option value="gold">Soft gold</option>
+            </select></div>
+          <div><label class="f" for="qFont">Typeface</label>
+            <select id="qFont">
+              <option>Crimson Pro</option>
+              <option>Lora</option>
+              <option>Merriweather</option>
+              <option>Spectral</option>
+            </select></div>
+        </div>
+        <div class="sl"><span>Largest size</span><input type="range" id="qSize" min="40" max="110"><output for="qSize"></output></div>
+        <div class="sl" id="qDimRow"><span>Photo darkness</span><input type="range" id="qDim" min="0" max="85"><output for="qDim"></output></div>
+        <p class="note">The text size fits itself to the length of the quote.</p>
+      </div>
+    </section>
+
+    <div class="card" style="margin-top:18px">
+      <h3>Photo framing and handle</h3>
+      <div class="sl"><span>Zoom</span><input type="range" id="zoom" min="100" max="300"><output for="zoom"></output></div>
+      <div class="sl"><span>Left or right</span><input type="range" id="panX" min="-100" max="100"><output for="panX"></output></div>
+      <div class="sl"><span>Up or down</span><input type="range" id="panY" min="-100" max="100"><output for="panY"></output></div>
+      <label class="f" for="handle">Small handle on the picture (optional)</label>
+      <input type="text" id="handle" placeholder="Leave empty for none">
+    </div>
+  </div>
+</main>
+
+<section id="saveWrap" hidden>
+  <h3 style="font-size:22px;margin-bottom:8px">Your picture</h3>
+  <p class="hint" style="margin:0 0 12px">On iPhone, press and hold the picture, then tap Save to Photos.</p>
+  <img id="saveImg" alt="Finished picture">
+</section>
+
+<footer>Artly Studio works offline once it has opened, and on this device only. Photos you choose stay on your phone or computer and are not uploaded.</footer>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>
