@@ -9,7 +9,7 @@
   // ---------- state ----------
   const DEFAULT = {
     mode: 'comic', size: 'portrait', handle: '',
-    logo: { comic: true, cinema: true, quote: true, pos: 'tr', size: 14, opacity: 90 },
+    logo: { v: 2, comic: true, cinema: true, quote: true, pos: 'tl', size: 12, opacity: 100 },
     crop: { zoom: 100, x: 0, y: 0 },
     comic: Object.assign({ look: 'sunburst', cap: 'thought', text: "It's early. I know what would calm me down. A quiet walk above the clouds.", hi: 'calm', size: 62, width: 70, tail: 25, caps: true, frame: true, tx: 0.5, ty: 0.17 }, C.COMIC.sunburst.defaults),
     cinema: { grade: 'seventies', strength: 100, grain: 38, vig: 30, fade: 55, bars: 'none', inbar: false, text: 'Some evenings ask nothing of you.\nJust stay a little longer.', style: 'classic', pos: 'bottom', size: 52, tx: 0.5, ty: 0.86 },
@@ -211,7 +211,9 @@
     const m = 18 * k + (c.frame ? 14 * k : 0);
     const bumpRoom = c.cap === 'thought' ? Math.min(bw, bh) * 0.25 : c.cap === 'speech' ? Math.max(bw * 0.07, bh * 0.1) : 0;
     cx = Math.min(W - bw / 2 - m - bumpRoom, Math.max(bw / 2 + m + bumpRoom, cx));
-    cy = Math.min(H - bh / 2 - m - bumpRoom, Math.max(bh / 2 + m + bumpRoom, cy));
+    // Keep the bubble below a logo placed along the top edge.
+    const lg = S.logo, logoTop = lg.comic && lg.pos[0] === 't' ? W * 0.07 + W * (lg.size / 100) * 0.8 + 6 * k : 0;
+    cy = Math.min(H - bh / 2 - m - bumpRoom, Math.max(bh / 2 + Math.max(m, logoTop) + bumpRoom, cy));
     const tailX = cx + (c.tail / 100) * W * 0.3, tailY = cy + bh / 2 + H * 0.13;
 
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -381,8 +383,10 @@
 
   // ---------- logo ----------
   const LOGO_KEY = 'artly-logo-v1';
-  let logoImg = null;
-  function setLogoState() { $('logoState').textContent = logoImg ? 'Logo saved on this device' : 'No logo yet'; $('logoRemove').hidden = !logoImg; }
+  let logoImg = null; // a logo he swapped in; null means the built-in one
+  const brandLogo = { dark: null, light: null };
+  if (window.ARTLY_LOGO) ['dark', 'light'].forEach((k) => { const im = new Image(); im.onload = () => { brandLogo[k] = im; render(); }; im.src = window.ARTLY_LOGO[k]; });
+  function setLogoState() { $('logoState').textContent = logoImg ? 'Your own logo, saved on this device' : 'Built-in logo'; $('logoRemove').hidden = !logoImg; }
   function useLogo(url) {
     if (!url) { logoImg = null; setLogoState(); render(); return; }
     const im = new Image();
@@ -406,12 +410,15 @@
     im.onerror = () => { URL.revokeObjectURL(url); msg('This logo could not be opened. Try a PNG or JPEG.', true); };
     im.src = url;
   });
-  $('logoRemove').addEventListener('click', () => { try { localStorage.removeItem(LOGO_KEY); } catch (e) { /* storage off */ } useLogo(null); msg('Logo removed.'); });
+  $('logoRemove').addEventListener('click', () => { try { localStorage.removeItem(LOGO_KEY); } catch (e) { /* storage off */ } useLogo(null); msg('Back to the built-in logo.'); });
   function drawLogo(ctx, W, H, k) {
     const L = S.logo;
-    if (!logoImg || !L[S.mode]) return;
-    const w = W * (L.size / 100), h = w * logoImg.naturalHeight / logoImg.naturalWidth;
-    let m = 34 * k;
+    // Light grey quote cards take the dark-ink version, everything else the white-and-red one.
+    const light = S.mode === 'quote' && S.quote.bg === 'grey';
+    const img = logoImg || brandLogo[light ? 'light' : 'dark'];
+    if (!img || !L[S.mode]) return;
+    const w = W * (L.size / 100), h = w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width);
+    let m = W * 0.07;
     if (S.mode === 'comic' && S.comic.frame) m += 12 * k;
     if (S.mode === 'quote' && S.quote.layout === 'frame') m = W * 0.06 + 24 * k;
     let top = m, bot = H - m - h;
@@ -422,7 +429,9 @@
     const x = L.pos[1] === 'l' ? m : L.pos[1] === 'r' ? W - m - w : (W - w) / 2;
     const y = L.pos[0] === 't' ? top : bot;
     ctx.save(); ctx.globalAlpha = L.opacity / 100; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(logoImg, x, y, w, h); ctx.restore();
+    // A soft shadow keeps the logo readable on busy photos.
+    if (S.mode !== 'quote') { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 8 * k; }
+    ctx.drawImage(img, x, y, w, h); ctx.restore();
   }
 
   // ---------- render ----------
@@ -591,6 +600,7 @@
   // ---------- start ----------
   function start(data) {
     S = merge(DEFAULT, (data && data.S) || LS.get(KEY, null));
+    if (S.logo.v !== 2) S.logo = clone(DEFAULT.logo);
     syncInputs();
     let saved = null; try { saved = localStorage.getItem(LOGO_KEY); } catch (e) { /* storage off */ }
     useLogo(saved);

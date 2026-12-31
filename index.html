@@ -273,11 +273,11 @@ footer{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:1
 
     <div class="card" style="margin-top:18px">
       <h3>Logo</h3>
-      <p class="sub">Add your logo once. It stays saved on this device and goes on every card you choose.</p>
+      <p class="sub">Your brain-and-heart logo is built in, placed small at the top left as in your other studio. It switches to the dark-ink version on light grey cards. You can swap in another logo if you ever need to.</p>
       <div class="bar" style="margin-top:0">
-        <label class="btn file">Choose logo<input type="file" id="logoFile" accept="image/*"></label>
-        <button class="btn" id="logoRemove" type="button">Remove logo</button>
-        <span class="note" id="logoState" style="margin:0">No logo yet</span>
+        <label class="btn file">Use a different logo<input type="file" id="logoFile" accept="image/*"></label>
+        <button class="btn" id="logoRemove" type="button">Back to built-in logo</button>
+        <span class="note" id="logoState" style="margin:0">Built-in logo</span>
       </div>
       <label class="f">Show the logo on</label>
       <div class="two">
@@ -296,7 +296,7 @@ footer{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:1
       </select>
       <div class="sl"><span>Size</span><input type="range" id="lgSize" min="5" max="35"><output for="lgSize"></output></div>
       <div class="sl"><span>Opacity</span><input type="range" id="lgOpacity" min="20" max="100"><output for="lgOpacity"></output></div>
-      <p class="note">A PNG with a see-through background looks cleanest.</p>
+      <p class="note">For a different logo, a PNG with a see-through background looks cleanest.</p>
     </div>
   </div>
 </main>
@@ -309,6 +309,7 @@ footer{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:1
 
 <footer>Artly Studio works offline once it has opened, and on this device only. Photos you choose stay on your phone or computer and are not uploaded.</footer>
 
+<script src="logo-data.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
