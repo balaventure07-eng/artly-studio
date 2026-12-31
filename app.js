@@ -9,6 +9,7 @@
   // ---------- state ----------
   const DEFAULT = {
     mode: 'comic', size: 'portrait', handle: '',
+    logo: { comic: true, cinema: true, quote: true, pos: 'tr', size: 14, opacity: 90 },
     crop: { zoom: 100, x: 0, y: 0 },
     comic: Object.assign({ look: 'sunburst', cap: 'thought', text: "It's early. I know what would calm me down. A quiet walk above the clouds.", hi: 'calm', size: 62, width: 70, tail: 25, caps: true, frame: true, tx: 0.5, ty: 0.17 }, C.COMIC.sunburst.defaults),
     cinema: { grade: 'seventies', strength: 100, grain: 38, vig: 30, fade: 55, bars: 'none', inbar: false, text: 'Some evenings ask nothing of you.\nJust stay a little longer.', style: 'classic', pos: 'bottom', size: 52, tx: 0.5, ty: 0.86 },
@@ -377,6 +378,53 @@
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.textAlign = 'left';
   }
 
+
+  // ---------- logo ----------
+  const LOGO_KEY = 'artly-logo-v1';
+  let logoImg = null;
+  function setLogoState() { $('logoState').textContent = logoImg ? 'Logo saved on this device' : 'No logo yet'; $('logoRemove').hidden = !logoImg; }
+  function useLogo(url) {
+    if (!url) { logoImg = null; setLogoState(); render(); return; }
+    const im = new Image();
+    im.onload = () => { logoImg = im; setLogoState(); render(); };
+    im.onerror = () => { logoImg = null; setLogoState(); };
+    im.src = url;
+  }
+  $('logoFile').addEventListener('change', (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f || !/^image\//.test(f.type || 'image/')) { msg('That file is not a picture.', true); return; }
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      // Kept small so it fits in the device's saved data.
+      const k = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = mk(Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const data = c.toDataURL('image/png');
+      try { localStorage.setItem(LOGO_KEY, data); } catch (err) { msg('The logo is on for now, but this device would not save it for next time.', true); }
+      useLogo(data); msg('Logo added.');
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); msg('This logo could not be opened. Try a PNG or JPEG.', true); };
+    im.src = url;
+  });
+  $('logoRemove').addEventListener('click', () => { try { localStorage.removeItem(LOGO_KEY); } catch (e) { /* storage off */ } useLogo(null); msg('Logo removed.'); });
+  function drawLogo(ctx, W, H, k) {
+    const L = S.logo;
+    if (!logoImg || !L[S.mode]) return;
+    const w = W * (L.size / 100), h = w * logoImg.naturalHeight / logoImg.naturalWidth;
+    let m = 34 * k;
+    if (S.mode === 'comic' && S.comic.frame) m += 12 * k;
+    if (S.mode === 'quote' && S.quote.layout === 'frame') m = W * 0.06 + 24 * k;
+    let top = m, bot = H - m - h;
+    if (S.mode === 'cinema') { const b = barsOf(W, H); if (b > h + 16 * k) { top = (b - h) / 2; bot = H - b + (b - h) / 2; } else if (b) { top = b + m * 0.6; bot = H - b - h - m * 0.6; } }
+    // Keep clear of the handle, which sits bottom right (or bottom centre on quote cards).
+    const handleOn = !!S.handle.trim();
+    if (handleOn && ((S.mode !== 'quote' && L.pos === 'br') || (S.mode === 'quote' && L.pos === 'bc'))) bot -= 40 * k;
+    const x = L.pos[1] === 'l' ? m : L.pos[1] === 'r' ? W - m - w : (W - w) / 2;
+    const y = L.pos[0] === 't' ? top : bot;
+    ctx.save(); ctx.globalAlpha = L.opacity / 100; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(logoImg, x, y, w, h); ctx.restore();
+  }
+
   // ---------- render ----------
   const view = $('view');
   function draw(canvas, scale) {
@@ -390,6 +438,7 @@
     else if (S.mode === 'cinema') drawCinema(ctx, W, H, k);
     else drawQuote(ctx, W, H, k);
     drawHandle(ctx, W, H, k);
+    drawLogo(ctx, W, H, k);
   }
   let pending = 0;
   function render() {
@@ -425,7 +474,8 @@
     mText: ['cinema', 'text'], mStyle: ['cinema', 'style'], mPos: ['cinema', 'pos'], mSize: ['cinema', 'size', 'n'], mStrength: ['cinema', 'strength', 'n'],
     mGrain: ['cinema', 'grain', 'n'], mVig: ['cinema', 'vig', 'n'], mFade: ['cinema', 'fade', 'n'], mBars: ['cinema', 'bars'], mInBar: ['cinema', 'inbar', 'b'],
     qText: ['quote', 'text'], qAuthor: ['quote', 'author'], qHi: ['quote', 'hi'], qHiStyle: ['quote', 'hiStyle'], qFont: ['quote', 'font'], qSize: ['quote', 'size', 'n'], qDim: ['quote', 'dim', 'n'],
-    zoom: ['crop', 'zoom', 'n'], panX: ['crop', 'x', 'n'], panY: ['crop', 'y', 'n'], handle: [null, 'handle']
+    zoom: ['crop', 'zoom', 'n'], panX: ['crop', 'x', 'n'], panY: ['crop', 'y', 'n'], handle: [null, 'handle'],
+    lgComic: ['logo', 'comic', 'b'], lgCinema: ['logo', 'cinema', 'b'], lgQuote: ['logo', 'quote', 'b'], lgPos: ['logo', 'pos'], lgSize: ['logo', 'size', 'n'], lgOpacity: ['logo', 'opacity', 'n']
   };
   const getB = ([sec, key]) => (sec ? S[sec][key] : S[key]);
   function syncInputs() {
@@ -458,7 +508,7 @@
       save();
       if (['cCap', 'mInBar'].includes(id)) syncInputs();
       // Words redraw at once; heavy picture changes wait for a pause.
-      if (el.tagName === 'TEXTAREA' || el.type === 'text' || el.tagName === 'SELECT' || el.type === 'checkbox' || ['cSize', 'cWidth', 'cTail', 'mSize', 'qSize'].includes(id)) render(); else later();
+      if (el.tagName === 'TEXTAREA' || el.type === 'text' || el.tagName === 'SELECT' || el.type === 'checkbox' || ['cSize', 'cWidth', 'cTail', 'mSize', 'qSize', 'lgSize', 'lgOpacity'].includes(id)) render(); else later();
     });
   }
   const pick = (box, fn) => $(box).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fn(b.dataset.v); save(); syncInputs(); render(); });
@@ -542,6 +592,8 @@
   function start(data) {
     S = merge(DEFAULT, (data && data.S) || LS.get(KEY, null));
     syncInputs();
+    let saved = null; try { saved = localStorage.getItem(LOGO_KEY); } catch (e) { /* storage off */ }
+    useLogo(saved);
     setPhoto(sampleScene(), true);
     const fontsWanted = ['700 40px "Comic Neue"', 'italic 700 40px "Comic Neue"', '500 40px "Source Sans 3"', '700 40px "Source Sans 3"', '600 40px "Source Sans 3"', 'italic 500 40px "Source Sans 3"', '500 40px "Crimson Pro"', 'italic 500 40px "Crimson Pro"', '500 40px "Lora"', 'italic 500 40px "Lora"', '400 40px "Merriweather"', 'italic 400 40px "Merriweather"', '600 40px "Spectral"'];
     if (document.fonts && document.fonts.load) Promise.all(fontsWanted.map((f) => document.fonts.load(f).catch(() => {}))).then(render);

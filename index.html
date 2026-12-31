@@ -270,6 +270,34 @@ footer{border-top:1px solid var(--line);max-width:1240px;margin:0 auto;padding:1
       <label class="f" for="handle">Small handle on the picture (optional)</label>
       <input type="text" id="handle" placeholder="Leave empty for none">
     </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>Logo</h3>
+      <p class="sub">Add your logo once. It stays saved on this device and goes on every card you choose.</p>
+      <div class="bar" style="margin-top:0">
+        <label class="btn file">Choose logo<input type="file" id="logoFile" accept="image/*"></label>
+        <button class="btn" id="logoRemove" type="button">Remove logo</button>
+        <span class="note" id="logoState" style="margin:0">No logo yet</span>
+      </div>
+      <label class="f">Show the logo on</label>
+      <div class="two">
+        <label class="check"><input type="checkbox" id="lgComic"> Comic photo</label>
+        <label class="check"><input type="checkbox" id="lgCinema"> Cinema scene</label>
+        <label class="check"><input type="checkbox" id="lgQuote"> Quote card</label>
+      </div>
+      <label class="f" for="lgPos">Place</label>
+      <select id="lgPos">
+        <option value="tl">Top left</option>
+        <option value="tr">Top right</option>
+        <option value="bl">Bottom left</option>
+        <option value="br">Bottom right</option>
+        <option value="tc">Top centre</option>
+        <option value="bc">Bottom centre</option>
+      </select>
+      <div class="sl"><span>Size</span><input type="range" id="lgSize" min="5" max="35"><output for="lgSize"></output></div>
+      <div class="sl"><span>Opacity</span><input type="range" id="lgOpacity" min="20" max="100"><output for="lgOpacity"></output></div>
+      <p class="note">A PNG with a see-through background looks cleanest.</p>
+    </div>
   </div>
 </main>
 
